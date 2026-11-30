@@ -8,6 +8,7 @@ import { createResetClient } from "@/lib/supabase/reset-client";
 import { composeFullName } from "@/lib/names";
 import { generateTempPassword } from "@/lib/password";
 import { sendMail } from "@/lib/email";
+import { syncStoreFromMainStore } from "@/lib/launchpad-sync";
 import { getSmtpConfig } from "@/lib/smtp-settings";
 import { APP_NAME, COMPANY_NAME } from "@/app/brand";
 import type { DealershipRole } from "@/lib/database.types";
@@ -843,16 +844,23 @@ export async function setShowLeaderboard(formData: FormData) {
   revalidatePath("/dashboard");
 }
 
+/**
+ * Someone's home store. Pinned first on their dashboard, scopes their push
+ * notifications, and — when it names a store the Launchpad also has — moves
+ * their Launchpad store too, so a location change made here shows there.
+ * Their store access is not touched: it's managed in the Store access list.
+ */
 export async function setMainStore(formData: FormData) {
   const supabase = await requireSuperAdmin();
   const userId = String(formData.get("user_id") ?? "");
   const dealershipId = String(formData.get("dealership_id") ?? "");
   if (!userId) return;
 
-  await supabase
+  const { error } = await supabase
     .from("profiles")
     .update({ main_dealership_id: dealershipId || null })
     .eq("id", userId);
+  if (!error) await syncStoreFromMainStore(userId, dealershipId || null);
   revalidatePath("/admin");
   revalidatePath("/dashboard");
 }
