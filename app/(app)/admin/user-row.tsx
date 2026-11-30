@@ -75,9 +75,6 @@ export function UserRow({
   // Archived stores keep their names above but are not offered for new access.
   const available = dealerships.filter((d) => !assignedIds.has(d.id) && !d.archived_at);
   const positionName = positions.find((p) => p.id === positionId)?.name ?? null;
-  const hasAllStores =
-    isSuperAdmin ||
-    (dealerships.length > 0 && memberships.length === dealerships.length);
 
   return (
     <details className="group rounded-lg border border-zinc-200 bg-white dark:border-zinc-800 dark:bg-[var(--surface)]">
@@ -284,6 +281,10 @@ export function UserRow({
           )}
         </div>
 
+        {/* Changing the sign-in address is moot for someone who can't sign
+            in; hidden until they're re-activated in the Launchpad. */}
+        {offboarded ? null : <EmailField userId={userId} email={email} />}
+
         <div className="flex items-center gap-2 text-sm">
           <span className="text-zinc-500">Position</span>
           <PositionSelect
@@ -292,10 +293,6 @@ export function UserRow({
             positions={positions}
           />
         </div>
-
-        {/* Changing the sign-in address is moot for someone who can't sign
-            in; hidden until they're re-activated in the Launchpad. */}
-        {offboarded ? null : <EmailField userId={userId} email={email} />}
 
         {resetState.status === "reset" ? (
           <TempPassword password={resetState.tempPassword} email={email} />
@@ -311,23 +308,25 @@ export function UserRow({
             Store access
           </p>
 
-          {hasAllStores ? (
-            <div className="mb-2 flex flex-col gap-1">
-              <div className="flex flex-wrap items-center gap-2 text-sm">
-                <span className="text-zinc-500">Main store</span>
-                <MainStoreSelect
-                  userId={userId}
-                  mainDealershipId={mainDealershipId}
-                  dealerships={dealerships}
-                />
-              </div>
-              <p className="text-xs text-zinc-400">
-                Pinned first on their dashboard, and scopes notifications: set a
-                main store to notify only for it, or leave “None” to notify for
-                all stores.
-              </p>
+          {/* Everyone has a main store now, not only people who can see every
+              store: it's where they work, and it follows them between apps. */}
+          <div className="mb-3 flex flex-col gap-1">
+            <div className="flex flex-wrap items-center gap-2 text-sm">
+              <span className="text-zinc-500">Main store</span>
+              <MainStoreSelect
+                userId={userId}
+                mainDealershipId={mainDealershipId}
+                dealerships={dealerships}
+              />
             </div>
-          ) : null}
+            <p className="text-xs text-zinc-400">
+              Where they work. Changing it also moves their store in the
+              Launchpad. It&apos;s pinned first on their dashboard and scopes
+              notifications (“None” notifies for every store they can see). It
+              doesn&apos;t change which stores they can see — that&apos;s the list
+              below.
+            </p>
+          </div>
 
           {isSuperAdmin ? (
             <p className="mb-2 text-xs text-zinc-500">
@@ -430,12 +429,15 @@ export function UserRow({
  */
 function EmailField({ userId, email }: { userId: string; email: string }) {
   return (
-    <details className="group text-sm">
+    // A named group: the user row around this is a <details className="group">
+    // too, and an unnamed group-open would hide the button whenever the row
+    // itself is open — which is always, when you can see it.
+    <details className="group/email text-sm">
       <summary className="flex cursor-pointer list-none flex-wrap items-center gap-2 [&::-webkit-details-marker]:hidden">
         <span className="text-zinc-500">Sign-in email</span>
         <span className="font-mono text-xs">{email}</span>
-        <span className="text-blue-600 group-open:hidden dark:text-blue-400">
-          Change
+        <span className="rounded-md border border-zinc-300 px-2.5 py-1 text-xs font-semibold text-zinc-700 hover:border-blue-400 hover:text-blue-700 group-open/email:hidden dark:border-zinc-700 dark:text-zinc-200 dark:hover:text-blue-400">
+          Change email
         </span>
       </summary>
 
@@ -466,7 +468,8 @@ function EmailField({ userId, email }: { userId: string; email: string }) {
       <p className="mt-1 text-xs text-zinc-400">
         This is what they sign in with, on the Launchpad as well as here. The
         change takes effect immediately — no confirmation email is sent, so tell
-        them.
+        them. Onboarders can also change it from the person&apos;s page under
+        People in the Launchpad.
       </p>
     </details>
   );

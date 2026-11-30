@@ -69,6 +69,9 @@ export interface Database {
           notifications_enabled: boolean;
           position_id: string | null;
           main_dealership_id: string | null;
+          /** The Launchpad's store for this person (its `stores` table). Kept in
+           *  step with main_dealership_id by name — see lib/launchpad-sync. */
+          store_id: string | null;
           created_at: string;
         };
         Insert: {
@@ -101,6 +104,7 @@ export interface Database {
           notifications_enabled?: boolean;
           position_id?: string | null;
           main_dealership_id?: string | null;
+          store_id?: string | null;
           created_at?: string;
         };
         Relationships: [];
@@ -165,6 +169,18 @@ export interface Database {
             referencedColumns: ["id"];
           },
         ];
+      };
+      /** The Launchpad's store list. Read here only to match a Sales Portal
+       *  store to its Launchpad twin by name (lib/launchpad-sync). */
+      stores: {
+        Row: {
+          id: string;
+          name: string;
+          is_active: boolean;
+        };
+        Insert: { name: string };
+        Update: { name?: string };
+        Relationships: [];
       };
       dealerships: {
         Row: {
