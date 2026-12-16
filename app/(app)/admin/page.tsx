@@ -8,6 +8,7 @@ import {
   createPosition,
   deletePosition,
   setPositionRollup,
+  setPositionGmReports,
   setAdminRollup,
   setShowLeaderboard,
 } from "./actions";
@@ -68,6 +69,8 @@ export default async function AdminPage({
     { data: positions },
     { data: reportRecipients },
     usersResult,
+    { data: gmStores },
+    { data: gmPositions },
   ] = await Promise.all([
     supabase
       .from("dealerships")
@@ -86,7 +89,13 @@ export default async function AdminPage({
       .from("daily_report_recipients")
       .select("dealership_id, profile_id"),
     listAllUsers(),
+    // GM Report switches, read on their own so a failure (say, before the
+    // migration that adds them) leaves the rest of this page working.
+    supabase.from("dealerships").select("id, gm_report_enabled"),
+    supabase.from("positions").select("id, can_view_gm_reports"),
   ]);
+  const gmReportOn = new Set((gmStores ?? []).filter((d) => d.gm_report_enabled).map((d) => d.id));
+  const gmViewers = new Set((gmPositions ?? []).filter((p) => p.can_view_gm_reports).map((p) => p.id));
 
   const recipientsByStore = new Map<string, string[]>();
   for (const r of reportRecipients ?? []) {
@@ -155,6 +164,7 @@ export default async function AdminPage({
     id: p.id,
     name: p.name,
     canViewRollup: p.can_view_rollup,
+    canViewGmReports: gmViewers.has(p.id),
   }));
 
   const allUsersLite = authUsers.map((u) => ({
@@ -285,6 +295,7 @@ export default async function AdminPage({
               name={d.name}
               sortOrder={d.sort_order}
               tracksSalespeople={d.tracks_salespeople}
+              gmReportEnabled={gmReportOn.has(d.id)}
               superAdminOnly={d.super_admin_only}
               members={membersByStore.get(d.id) ?? []}
               allUsers={allUsersLite}
@@ -336,7 +347,7 @@ export default async function AdminPage({
         meta={`${positionsList.length} ${
           positionsList.length === 1 ? "position" : "positions"
         }`}
-        hint="Job titles you can assign to users. Turn on “Group rollup” for a position to let those users see the all-stores summary at the top of the dashboard. (Super admins always see it.)"
+        hint="Job titles you can assign to users. Turn on “Group rollup” for a position to let those users see the all-stores summary at the top of the dashboard. Turn on “GM Reports” to let them view every store's GM Report (General Managers fill in their own store's either way). Super admins always get both."
       >
         <ul className="flex flex-col gap-2">
           {positionsList.map((p) => (
@@ -362,6 +373,24 @@ export default async function AdminPage({
                     }
                   >
                     {p.canViewRollup ? "Group rollup: on" : "Group rollup: off"}
+                  </button>
+                </form>
+                <form action={setPositionGmReports}>
+                  <input type="hidden" name="position_id" value={p.id} />
+                  <input
+                    type="hidden"
+                    name="can_view_gm_reports"
+                    value={(!p.canViewGmReports).toString()}
+                  />
+                  <button
+                    type="submit"
+                    className={
+                      p.canViewGmReports
+                        ? "text-blue-600 hover:underline dark:text-blue-400"
+                        : "text-zinc-500 hover:underline"
+                    }
+                  >
+                    {p.canViewGmReports ? "GM Reports: on" : "GM Reports: off"}
                   </button>
                 </form>
                 <form action={deletePosition} className="flex">

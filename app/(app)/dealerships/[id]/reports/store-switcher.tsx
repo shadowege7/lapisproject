@@ -18,9 +18,12 @@ import { useRouter } from "next/navigation";
 export function StoreSwitcher({
   stores,
   currentId,
+  section = "reports",
 }: {
   stores: { id: string; name: string }[];
   currentId: string;
+  /** The page to open in the other store: Insights, or the GM Report. */
+  section?: "reports" | "gm-report";
 }) {
   const router = useRouter();
 
@@ -34,7 +37,7 @@ export function StoreSwitcher({
         onChange={(event) => {
           const next = event.target.value;
           if (next !== currentId) {
-            router.push(`/dealerships/${next}/reports`);
+            router.push(`/dealerships/${next}/${section}`);
           }
         }}
         className="rounded-md border border-zinc-300 bg-white px-3 py-2 text-sm font-medium text-zinc-700 transition-colors hover:border-blue-400 dark:border-zinc-700 dark:bg-[var(--surface)] dark:text-zinc-200 dark:hover:border-blue-800"
