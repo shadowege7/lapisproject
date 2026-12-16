@@ -123,6 +123,8 @@ export interface Database {
           name: string;
           sort_order: number;
           can_view_rollup: boolean;
+          /** Holders can view every store's GM Report. Set on the Admin page. */
+          can_view_gm_reports: boolean;
           created_at: string;
         };
         Insert: {
@@ -130,6 +132,7 @@ export interface Database {
           name: string;
           sort_order?: number;
           can_view_rollup?: boolean;
+          can_view_gm_reports?: boolean;
           created_at?: string;
         };
         Update: {
@@ -137,6 +140,7 @@ export interface Database {
           name?: string;
           sort_order?: number;
           can_view_rollup?: boolean;
+          can_view_gm_reports?: boolean;
           created_at?: string;
         };
         Relationships: [];
@@ -207,6 +211,8 @@ export interface Database {
           /** Closed or sold: hidden from daily views, data kept. Null = active. */
           archived_at: string | null;
           archived_by: string | null;
+          /** Shows the weekly GM Report. Set on the Admin page. */
+          gm_report_enabled: boolean;
           created_at: string;
         };
         Insert: {
@@ -219,6 +225,7 @@ export interface Database {
           super_admin_only?: boolean;
           archived_at?: string | null;
           archived_by?: string | null;
+          gm_report_enabled?: boolean;
           created_at?: string;
         };
         Update: {
@@ -231,6 +238,7 @@ export interface Database {
           super_admin_only?: boolean;
           archived_at?: string | null;
           archived_by?: string | null;
+          gm_report_enabled?: boolean;
           created_at?: string;
         };
         Relationships: [];
@@ -273,6 +281,185 @@ export interface Database {
       };
       // Monthly unit goals per store. Units only — no gross. One row per
       // store per month; see 0018 in the Launchpad repo.
+      // GM Report: the month's budget for every line but units sold (store_budgets). Read and written only by the server after its own checks — RLS lets only super admins in.
+      gm_report_budgets: {
+        Row: {
+          dealership_id: string;
+          month: string;
+          new_pvr: number;
+          new_fi_pvr: number;
+          used_pvr: number;
+          used_fi_pvr: number;
+          sprinter_pvr: number;
+          sprinter_fi_pvr: number;
+          service_hours: number;
+          cp_hours_per_ro: number;
+          service_gross: number;
+          parts_gross: number;
+          expenses: number;
+          sales_appts_set: number;
+          sales_appts_shown: number;
+          service_appts: number;
+          service_appts_shown: number;
+          new_inventory: number;
+          new_over_180: number;
+          used_inventory: number;
+          used_over_60: number;
+          created_at: string;
+          created_by: string | null;
+          updated_at: string;
+          updated_by: string | null;
+        };
+        Insert: {
+          dealership_id: string;
+          month: string;
+          new_pvr?: number;
+          new_fi_pvr?: number;
+          used_pvr?: number;
+          used_fi_pvr?: number;
+          sprinter_pvr?: number;
+          sprinter_fi_pvr?: number;
+          service_hours?: number;
+          cp_hours_per_ro?: number;
+          service_gross?: number;
+          parts_gross?: number;
+          expenses?: number;
+          sales_appts_set?: number;
+          sales_appts_shown?: number;
+          service_appts?: number;
+          service_appts_shown?: number;
+          new_inventory?: number;
+          new_over_180?: number;
+          used_inventory?: number;
+          used_over_60?: number;
+          created_at?: string;
+          created_by?: string | null;
+          updated_at?: string;
+          updated_by?: string | null;
+        };
+        Update: {
+          dealership_id?: string;
+          month?: string;
+          new_pvr?: number;
+          new_fi_pvr?: number;
+          used_pvr?: number;
+          used_fi_pvr?: number;
+          sprinter_pvr?: number;
+          sprinter_fi_pvr?: number;
+          service_hours?: number;
+          cp_hours_per_ro?: number;
+          service_gross?: number;
+          parts_gross?: number;
+          expenses?: number;
+          sales_appts_set?: number;
+          sales_appts_shown?: number;
+          service_appts?: number;
+          service_appts_shown?: number;
+          new_inventory?: number;
+          new_over_180?: number;
+          used_inventory?: number;
+          used_over_60?: number;
+          created_at?: string;
+          created_by?: string | null;
+          updated_at?: string;
+          updated_by?: string | null;
+        };
+        Relationships: [];
+      };
+      // GM Report: one row per store per week, month-to-date figures through `through_date`.
+      gm_report_entries: {
+        Row: {
+          dealership_id: string;
+          week_start: string;
+          month: string;
+          through_date: string;
+          new_sold: number;
+          new_pvr: number;
+          new_fi_pvr: number;
+          used_sold: number;
+          used_pvr: number;
+          used_fi_pvr: number;
+          sprinter_sold: number;
+          sprinter_pvr: number;
+          sprinter_fi_pvr: number;
+          service_hours: number;
+          cp_hours_per_ro: number;
+          service_gross: number;
+          parts_gross: number;
+          expenses: number;
+          sales_appts_set: number;
+          sales_appts_shown: number;
+          service_appts: number;
+          service_appts_shown: number;
+          new_inventory: number;
+          new_over_180: number;
+          used_inventory: number;
+          used_over_60: number;
+          updated_at: string;
+          updated_by: string | null;
+        };
+        Insert: {
+          dealership_id: string;
+          week_start: string;
+          month: string;
+          through_date: string;
+          new_sold?: number;
+          new_pvr?: number;
+          new_fi_pvr?: number;
+          used_sold?: number;
+          used_pvr?: number;
+          used_fi_pvr?: number;
+          sprinter_sold?: number;
+          sprinter_pvr?: number;
+          sprinter_fi_pvr?: number;
+          service_hours?: number;
+          cp_hours_per_ro?: number;
+          service_gross?: number;
+          parts_gross?: number;
+          expenses?: number;
+          sales_appts_set?: number;
+          sales_appts_shown?: number;
+          service_appts?: number;
+          service_appts_shown?: number;
+          new_inventory?: number;
+          new_over_180?: number;
+          used_inventory?: number;
+          used_over_60?: number;
+          updated_at?: string;
+          updated_by?: string | null;
+        };
+        Update: {
+          dealership_id?: string;
+          week_start?: string;
+          month?: string;
+          through_date?: string;
+          new_sold?: number;
+          new_pvr?: number;
+          new_fi_pvr?: number;
+          used_sold?: number;
+          used_pvr?: number;
+          used_fi_pvr?: number;
+          sprinter_sold?: number;
+          sprinter_pvr?: number;
+          sprinter_fi_pvr?: number;
+          service_hours?: number;
+          cp_hours_per_ro?: number;
+          service_gross?: number;
+          parts_gross?: number;
+          expenses?: number;
+          sales_appts_set?: number;
+          sales_appts_shown?: number;
+          service_appts?: number;
+          service_appts_shown?: number;
+          new_inventory?: number;
+          new_over_180?: number;
+          used_inventory?: number;
+          used_over_60?: number;
+          updated_at?: string;
+          updated_by?: string | null;
+        };
+        Relationships: [];
+      };
       store_budgets: {
         Row: {
           dealership_id: string;

@@ -755,6 +755,41 @@ export async function setPositionRollup(formData: FormData) {
   revalidatePath("/dashboard");
 }
 
+/**
+ * Turns the weekly GM Report on or off for a store. Off hides the button and
+ * the report from everyone; every saved week and budget is kept.
+ */
+export async function setGmReport(formData: FormData) {
+  const supabase = await requireSuperAdmin();
+  const dealershipId = String(formData.get("dealership_id") ?? "");
+  const enabled = String(formData.get("gm_report_enabled") ?? "") === "true";
+  if (!dealershipId) return;
+
+  await supabase
+    .from("dealerships")
+    .update({ gm_report_enabled: enabled })
+    .eq("id", dealershipId);
+
+  revalidatePath("/admin");
+  revalidatePath("/dashboard");
+  revalidatePath(`/dealerships/${dealershipId}/gm-report`);
+}
+
+/** Lets holders of a position view (not edit) every store's GM Report. */
+export async function setPositionGmReports(formData: FormData) {
+  const supabase = await requireSuperAdmin();
+  const positionId = String(formData.get("position_id") ?? "");
+  const enabled = formData.get("can_view_gm_reports") === "true";
+  if (!positionId) return;
+
+  await supabase
+    .from("positions")
+    .update({ can_view_gm_reports: enabled })
+    .eq("id", positionId);
+  revalidatePath("/admin");
+  revalidatePath("/dashboard");
+}
+
 export async function deletePosition(formData: FormData) {
   const supabase = await requireSuperAdmin();
   const positionId = String(formData.get("position_id") ?? "");

@@ -4,11 +4,16 @@ import { createClient } from "@/lib/supabase/server";
 import { getCurrentUser, effectiveRole } from "@/lib/auth";
 import {
   formatCurrency,
+  formatMonth,
   formatShortDay,
+  monthEndISODate,
   monthStartISODate,
   todayISODate,
 } from "@/lib/format";
 import { projectMonthEnd } from "@/lib/projection";
+import { gmReportStoreIds } from "@/lib/gm-report-access";
+import { shiftMonthStart } from "@/lib/gm-report";
+import { needsFinalNumbers } from "@/app/(app)/dealerships/[id]/gm-report/data";
 import { APP_NAME } from "@/app/brand";
 
 /**
@@ -55,6 +60,20 @@ function unitSummary(
   );
 }
 
+/**
+ * The stores whose GM Report button this person gets, and — for a GM — whether
+ * their store's report for the month just ended still needs its final numbers.
+ */
+async function gmReportStores(user: NonNullable<Awaited<ReturnType<typeof getCurrentUser>>>) {
+  const ids = await gmReportStoreIds(user);
+  const own = user.budgetStoreId && ids.has(user.budgetStoreId) ? user.budgetStoreId : null;
+  const lastMonth = shiftMonthStart(monthStartISODate(), -1);
+  const finish = own
+    ? await needsFinalNumbers(own, lastMonth, monthEndISODate(lastMonth))
+    : false;
+  return { ids, finishStoreId: finish ? own : null, lastMonth };
+}
+
 export default async function DashboardPage() {
   const user = await getCurrentUser();
   if (!user) return null;
@@ -78,6 +97,7 @@ export default async function DashboardPage() {
     { data: settings },
     { data: budgets },
     { data: priorEntries },
+    gmReportIds,
   ] = await Promise.all([
     // Hand-set order, falling back to alphabetical for any store nobody has
     // placed — see dealerships.sort_order.
@@ -123,6 +143,7 @@ export default async function DashboardPage() {
       .gte("entry_date", priorWindowStart)
       .lt("entry_date", todayISODate())
       .order("entry_date", { ascending: false }),
+    gmReportStores(user),
   ]);
 
   const budgetByDealership = new Map(
@@ -631,7 +652,28 @@ export default async function DashboardPage() {
                 >
                   Dealership Insights
                 </Link>
+                {gmReportIds.ids.has(dealership.id) ? (
+                  <Link
+                    href={
+                      gmReportIds.finishStoreId === dealership.id
+                        ? `/dealerships/${dealership.id}/gm-report?month=${gmReportIds.lastMonth.slice(0, 7)}`
+                        : `/dealerships/${dealership.id}/gm-report`
+                    }
+                    className="inline-flex items-center justify-center gap-2 rounded-full btn-primary px-4 py-2 text-sm font-semibold shadow-sm transition-colors"
+                  >
+                    <svg aria-hidden viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" className="h-4 w-4">
+                      <path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z" />
+                      <path d="M14 3v6h6M8 13h8M8 17h5" />
+                    </svg>
+                    GM Report
+                  </Link>
+                ) : null}
               </div>
+              {gmReportIds.finishStoreId === dealership.id ? (
+                <p className="-mt-1 text-sm font-medium text-amber-800 dark:text-amber-300">
+                  {formatMonth(gmReportIds.lastMonth).split(" ")[0]} is over — finish its GM Report with the final numbers.
+                </p>
+              ) : null}
             </div>
           );
         })}

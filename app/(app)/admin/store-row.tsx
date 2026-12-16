@@ -9,6 +9,7 @@ import {
   setStoreArchived,
   setStoreOrder,
   setStoreSuperAdminOnly,
+  setGmReport,
   unassignStore,
 } from "./actions";
 import { ConfirmButton } from "./confirm-button";
@@ -48,6 +49,7 @@ export function StoreRow({
   name,
   sortOrder,
   tracksSalespeople,
+  gmReportEnabled,
   superAdminOnly,
   members,
   allUsers,
@@ -60,6 +62,8 @@ export function StoreRow({
   sortOrder: number | null;
   /** Editors here enter numbers per salesperson. */
   tracksSalespeople: boolean;
+  /** The weekly GM Report is on for this store. */
+  gmReportEnabled: boolean;
   /** Only super admins can see this store. */
   superAdminOnly: boolean;
   members: StoreMember[];
@@ -120,6 +124,17 @@ export function StoreRow({
           label="Track individual salespeople"
           on="On. This store's editors enter numbers per salesperson and manage the roster from Dealership Insights. Turning it off hides it; nothing is deleted."
           off="Off. Turn on to let this store's editors enter numbers per salesperson. Viewers see the results on Dealership Insights."
+        />
+
+        <SwitchRow
+          action={setGmReport}
+          field="gm_report_enabled"
+          dealershipId={dealershipId}
+          name={name}
+          enabled={gmReportEnabled}
+          label="GM Report"
+          on="On. The store's General Manager fills in the weekly GM Report from its dashboard card; positions with “GM Reports” on can view it. Turning it off hides it; nothing is deleted."
+          off="Off. Turn on to give this store's General Manager the weekly GM Report."
         />
 
         <SwitchRow
