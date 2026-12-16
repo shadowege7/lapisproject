@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { formatCurrency, formatMonth } from "@/lib/format";
 import { projectMonthEnd } from "@/lib/projection";
 import {
@@ -13,6 +12,7 @@ import {
   type InsightDay,
 } from "@/lib/insights";
 import { PaceChart } from "./pace-chart";
+import { saveBudget } from "../budget-actions";
 
 interface Budget {
   new_units: number;
@@ -44,6 +44,8 @@ export function PacePanel({
   rows,
   budget,
   canSetBudget,
+  budgetSaved = false,
+  budgetError,
 }: {
   dealershipId: string;
   viewMonth: string;
@@ -54,7 +56,10 @@ export function PacePanel({
   /** Daily rows covering the viewed month, the month before, and the same month last year. */
   rows: InsightDay[];
   budget: Budget | null;
+  /** Whether they may set this store's budget. Only offered for the month in progress. */
   canSetBudget: boolean;
+  budgetSaved?: boolean;
+  budgetError?: string;
 }) {
   const isPast = viewMonth < currentMonth;
   const cut = cutoffDay(viewMonth, currentMonth, today, todayLogged);
@@ -140,19 +145,28 @@ export function PacePanel({
           ) : (
             <>
               <p className={`${tileValue} text-zinc-400`}>—</p>
-              <p className="mt-0.5 text-xs text-zinc-500">
-                No budget set for {label}.{" "}
-                {canSetBudget ? (
-                  <Link
-                    href={`/dealerships/${dealershipId}`}
-                    className="font-medium text-blue-700 hover:underline dark:text-blue-400 print:hidden"
-                  >
-                    Set one
-                  </Link>
-                ) : null}
-              </p>
+              <p className="mt-0.5 text-xs text-zinc-500">No budget set for {label}.</p>
             </>
           )}
+          {budgetSaved ? (
+            <p role="status" className="mt-2 text-xs font-medium text-green-700 dark:text-green-400">
+              Budget saved.
+            </p>
+          ) : null}
+          {budgetError ? (
+            <p role="alert" className="mt-2 text-xs font-medium text-red-700 dark:text-red-400">
+              Couldn&apos;t save the budget: {budgetError}
+            </p>
+          ) : null}
+          {canSetBudget && !isPast ? (
+            <BudgetEditor
+              dealershipId={dealershipId}
+              budget={budget}
+              sprinters={sprinters}
+              label={budgetTotal > 0 ? "Edit budget" : "Set budget"}
+              open={!!budgetError}
+            />
+          ) : null}
         </div>
 
         <div className={tile}>
@@ -312,5 +326,61 @@ export function PacePanel({
         />
       </div>
     </section>
+  );
+}
+
+/**
+ * The month's budget, editable in place. A plain <details>, so it opens and
+ * closes without any client script; saving goes back to Insights.
+ */
+function BudgetEditor({
+  dealershipId,
+  budget,
+  sprinters,
+  label,
+  open,
+}: {
+  dealershipId: string;
+  budget: Budget | null;
+  sprinters: boolean;
+  label: string;
+  open: boolean;
+}) {
+  const fields: [string, keyof Budget][] = [
+    ["New", "new_units"],
+    ["Used", "used_units"],
+    ...(sprinters ? ([["Sprinter", "sprinter_units"]] as [string, keyof Budget][]) : []),
+  ];
+  return (
+    <details className="group/budget mt-2 print:hidden" open={open}>
+      <summary className="inline-block cursor-pointer list-none rounded-md border border-zinc-300 px-2.5 py-1 text-xs font-semibold text-zinc-700 hover:border-blue-400 hover:text-blue-700 dark:border-zinc-700 dark:text-zinc-200 dark:hover:text-blue-400 [&::-webkit-details-marker]:hidden">
+        <span className="group-open/budget:hidden">{label}</span>
+        <span className="hidden group-open/budget:inline">Cancel</span>
+      </summary>
+      <form action={saveBudget} className="mt-2 flex flex-wrap items-end gap-2">
+        <input type="hidden" name="dealership_id" value={dealershipId} />
+        <input type="hidden" name="from" value="insights" />
+        {fields.map(([text, name]) => (
+          <label key={name} className="flex flex-col gap-1 text-xs font-medium text-zinc-600 dark:text-zinc-300">
+            {text}
+            <input
+              type="number"
+              name={name}
+              min={0}
+              step={1}
+              inputMode="numeric"
+              defaultValue={budget?.[name] ?? 0}
+              className="w-16 rounded-md border border-zinc-300 bg-transparent px-2 py-1.5 text-sm tabular-nums outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/30 dark:border-zinc-700"
+            />
+          </label>
+        ))}
+        <button
+          type="submit"
+          className="rounded-md bg-zinc-900 px-3 py-1.5 text-sm font-medium text-white hover:bg-zinc-700 dark:bg-zinc-100 dark:text-zinc-900 dark:hover:bg-zinc-300"
+        >
+          Save
+        </button>
+      </form>
+    </details>
   );
 }
