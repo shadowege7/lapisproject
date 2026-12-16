@@ -16,6 +16,7 @@ import {
 import { ConfirmButton } from "./confirm-button";
 import { INITIAL_RESET_RESULT } from "./invite-types";
 import type { DealershipRole } from "@/lib/database.types";
+import { isBudgetPosition } from "@/lib/positions";
 
 interface StoreMembership {
   dealershipId: string;
@@ -75,6 +76,14 @@ export function UserRow({
   // Archived stores keep their names above but are not offered for new access.
   const available = dealerships.filter((d) => !assignedIds.has(d.id) && !d.archived_at);
   const positionName = positions.find((p) => p.id === positionId)?.name ?? null;
+  // A General Manager can set the budget for their main store, as long as
+  // they can see it (the same check saveBudget makes).
+  const gmBudgetStore =
+    isBudgetPosition(positionName) &&
+    mainDealershipId &&
+    memberships.some((m) => m.dealershipId === mainDealershipId)
+      ? (dealerships.find((d) => d.id === mainDealershipId)?.name ?? null)
+      : null;
 
   return (
     <details className="group rounded-lg border border-zinc-200 bg-white dark:border-zinc-800 dark:bg-[var(--surface)]">
@@ -123,6 +132,13 @@ export function UserRow({
             {canEditBudgets && !isSuperAdmin ? (
               <span className="rounded-full bg-amber-50 px-2 py-0.5 text-xs font-medium text-amber-700 dark:bg-amber-950/50 dark:text-amber-300">
                 budgets
+              </span>
+            ) : gmBudgetStore ? (
+              <span
+                className="rounded-full bg-amber-50 px-2 py-0.5 text-xs font-medium text-amber-700 dark:bg-amber-950/50 dark:text-amber-300"
+                title="As General Manager, they can set this store's budget"
+              >
+                budget: {gmBudgetStore}
               </span>
             ) : null}
             {isSelf ? <span className="text-xs text-zinc-400">(you)</span> : null}

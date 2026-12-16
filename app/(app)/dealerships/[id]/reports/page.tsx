@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { getCurrentUser, effectiveRole } from "@/lib/auth";
+import { getCurrentUser, effectiveRole, canEditBudgetFor } from "@/lib/auth";
 import {
   formatMonth,
   formatYear,
@@ -51,6 +51,8 @@ export default async function ReportsPage({
     sp_done?: string;
     month?: string;
     edit?: string;
+    budget?: string;
+    budget_error?: string;
   }>;
 }) {
   const { id: dealershipId } = await params;
@@ -384,7 +386,9 @@ export default async function ReportsPage({
         sprinters={sprinters}
         rows={allInsightRows}
         budget={budget ?? null}
-        canSetBudget={user.canEditBudgets}
+        canSetBudget={canEditBudgetFor(user, dealershipId, !!dealership.archived_at)}
+        budgetSaved={query.budget === "saved"}
+        budgetError={query.budget_error}
       />
 
       {/* Only for stores an admin has switched on. */}

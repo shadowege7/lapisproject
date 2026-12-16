@@ -6,9 +6,9 @@ const inputClass =
 /**
  * This month's unit goal for one store.
  *
- * Read-only for everyone except super admins and people an admin has given
- * budget access — the same rule the database enforces, so this only decides
- * whether the boxes are editable, never whether the write is allowed.
+ * Read-only for everyone except super admins, people an admin has given
+ * budget access, and the store's General Manager. This only decides whether
+ * the boxes are editable; saveBudget decides whether the write is allowed.
  */
 export function BudgetForm({
   dealershipId,

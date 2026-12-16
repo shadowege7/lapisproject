@@ -2,7 +2,7 @@ import { Fragment } from "react";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { getCurrentUser, effectiveRole } from "@/lib/auth";
+import { getCurrentUser, effectiveRole, canEditBudgetFor } from "@/lib/auth";
 import { createAdminClient, listAllUsers } from "@/lib/supabase/admin";
 import {
   formatCurrency,
@@ -233,7 +233,7 @@ export default async function DealershipDetailPage({
         month={monthStartISODate()}
         tracksSprinters={dealership.tracks_sprinters}
         budget={budget}
-        canEdit={user.canEditBudgets}
+        canEdit={canEditBudgetFor(user, dealershipId, !!dealership.archived_at)}
         saved={budgetSaved === "saved"}
       />
 

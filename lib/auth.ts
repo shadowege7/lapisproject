@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { greetingName } from "@/lib/names";
 import type { DealershipRole } from "@/lib/database.types";
+import { isBudgetPosition } from "@/lib/positions";
 
 export interface CurrentUser {
   id: string;
@@ -11,8 +12,14 @@ export interface CurrentUser {
   /** What to call them: their preferred name, else their first. */
   greetingName: string | null;
   isSuperAdmin: boolean;
-  /** May set monthly unit budgets. Super admins always may. */
+  /** May set monthly unit budgets for every store. Super admins always may. */
   canEditBudgets: boolean;
+  /**
+   * The one store whose budget they may set as its General Manager: their
+   * main store, when their position is General Manager. Null otherwise.
+   * Whether they can actually see that store is checked where it's used.
+   */
+  budgetStoreId: string | null;
   /** Still on the temporary password an admin issued them. */
   mustChangePassword: boolean;
   /** False once an admin has deactivated them. */
@@ -36,7 +43,7 @@ export const getCurrentUser = cache(
     const { data: profile } = await supabase
       .from("profiles")
       .select(
-        "full_name, first_name, preferred_name, is_super_admin, can_edit_budgets, must_change_password, is_active",
+        "full_name, first_name, preferred_name, is_super_admin, can_edit_budgets, must_change_password, is_active, main_dealership_id, positions(name)",
       )
       .eq("id", user.id)
       .single();
@@ -52,6 +59,10 @@ export const getCurrentUser = cache(
       // Mirrors public.can_edit_budgets() in the database, which is what
       // actually enforces this — the flag here only decides what to show.
       canEditBudgets: isSuperAdmin || (profile?.can_edit_budgets ?? false),
+      budgetStoreId:
+        profile?.main_dealership_id && isBudgetPosition(profile.positions?.name)
+          ? profile.main_dealership_id
+          : null,
       mustChangePassword: profile?.must_change_password ?? false,
       isActive: profile?.is_active ?? true,
     };
@@ -88,4 +99,18 @@ export function effectiveRole(
 ): DealershipRole | null {
   if (user.isSuperAdmin) return "editor";
   return memberRole ?? null;
+}
+
+/**
+ * Whether to show this store's budget as editable: everyone with budget
+ * access, plus the store's General Manager (not once the store is archived).
+ * Only decides what to show —
+ * saveBudget re-checks before it writes.
+ */
+export function canEditBudgetFor(
+  user: CurrentUser,
+  dealershipId: string,
+  archived = false,
+): boolean {
+  return user.canEditBudgets || (!archived && user.budgetStoreId === dealershipId);
 }
