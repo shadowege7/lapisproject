@@ -165,7 +165,7 @@ export function WeekForm({
           {section.title === "Expenses" ? (
             <ProfitBand
               cells={[
-                "Variable + fixed gross − expenses",
+                "",
                 <span key="m" className={FIGURE}>{formatCurrency(mtd.profit)}</span>,
                 <span key="b" className={FIGURE}>{formatCurrency(planned.profit)}</span>,
                 <div key="p">

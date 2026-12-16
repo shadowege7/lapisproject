@@ -120,7 +120,7 @@ export function BudgetForm({
           {section.title === "Expenses" ? (
             <ProfitBand
               cells={[
-                "Variable + fixed gross − expenses",
+                "",
                 <span key="a" className={`${FIGURE} opacity-75`}>{actual ? formatCurrency(actual.profit) : "—"}</span>,
                 <span key="b" className={FIGURE}>{formatCurrency(planned.profit)}</span>,
               ]}
