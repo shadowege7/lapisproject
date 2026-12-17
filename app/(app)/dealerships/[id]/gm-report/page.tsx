@@ -5,7 +5,6 @@ import { createClient } from "@/lib/supabase/server";
 import { gmReportAccess, gmReportStoreIds } from "@/lib/gm-report-access";
 import {
   APP_TIME_ZONE,
-  daysAgoISODate,
   formatMonth,
   formatShortDay,
   monthEndISODate,
@@ -78,10 +77,9 @@ export default async function GmReportPage({
     redirect(`/dealerships/${dealershipId}/gm-report/budget`);
   }
 
-  // Which day the numbers run through, if the GM is starting a new week: the
-  // end of yesterday (this month), or the last day (last month).
-  const yesterday = daysAgoISODate(1);
-  const defaultThrough = isCurrent ? (yesterday < month ? today : yesterday) : monthEnd;
+  // Which day the numbers run through when the GM opens the report: today
+  // (California time) this month, or the last day when finishing last month.
+  const defaultThrough = isCurrent ? today : monthEnd;
   const openWeek = editable ? weekStartFor(defaultThrough) : null;
 
   const weekStarts = [...new Set([...weeks.map((w) => w.weekStart), ...(openWeek ? [openWeek] : [])])].sort();
@@ -94,7 +92,9 @@ export default async function GmReportPage({
   // changes what moved.
   const carried = !entry && editable ? weeks.filter((w) => w.weekStart < (selected ?? "")).at(-1) ?? null : null;
   const figures = entry?.figures ?? carried?.figures ?? emptyFigures();
-  const through = entry?.through ?? defaultThrough;
+  // The week being filled in starts at today's date, even if it was last
+  // saved a day or two ago; an earlier week keeps the date it was saved with.
+  const through = selected === openWeek ? defaultThrough : (entry?.through ?? defaultThrough);
 
   const supabase = await createClient();
   const { data: switchable } = switchIds.size > 1
