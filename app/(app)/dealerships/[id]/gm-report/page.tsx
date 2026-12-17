@@ -212,7 +212,6 @@ export default async function GmReportPage({
           key={`${month}-${selected}`}
           dealershipId={dealershipId}
           month={month}
-          daysInMonth={dayOf(monthEnd)}
           tracksSprinters={store.tracks_sprinters}
           figures={figures}
           budget={budget.figures}

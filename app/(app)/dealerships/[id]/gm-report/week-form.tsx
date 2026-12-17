@@ -2,7 +2,6 @@
 
 import { useMemo, useState } from "react";
 import {
-  dayOf,
   formatFigure,
   inputFigure,
   paceFor,
@@ -42,7 +41,6 @@ const MONEY = { kind: "total", format: "money" } as const;
 export function WeekForm({
   dealershipId,
   month,
-  daysInMonth,
   tracksSprinters,
   figures,
   budget,
@@ -54,7 +52,6 @@ export function WeekForm({
 }: {
   dealershipId: string;
   month: string;
-  daysInMonth: number;
   tracksSprinters: boolean;
   figures: Figures;
   budget: Figures;
@@ -185,9 +182,8 @@ export function WeekForm({
     <form action={saveGmWeek} className="flex flex-col gap-5">
       <input type="hidden" name="dealership_id" value={dealershipId} />
       <input type="hidden" name="month" value={month} />
-      <div className="flex flex-wrap items-end justify-between gap-3 rounded-xl border border-zinc-200 bg-white p-4 shadow-sm dark:border-zinc-800 dark:bg-[var(--surface)]">
-        <label className="flex flex-col gap-1 text-sm font-medium">
-          Numbers through
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-zinc-200 bg-white p-4 shadow-sm dark:border-zinc-800 dark:bg-[var(--surface)]">
+        <div className="flex flex-wrap items-center gap-3">
           <input
             type="date"
             name="through_date"
@@ -196,12 +192,15 @@ export function WeekForm({
             max={maxThrough}
             value={through}
             onChange={(e) => setThrough(e.target.value)}
+            aria-label="Numbers through"
             className="rounded-md border border-zinc-300 bg-white px-3 py-2 text-sm dark:border-zinc-700 dark:bg-transparent"
           />
-        </label>
-        <p className="flex-1 text-sm text-zinc-500">
-          {validThrough ? `Day ${dayOf(through)} of ${daysInMonth}` : "Pick a day this month, up to today"}
-        </p>
+          {validThrough ? null : (
+            <p role="alert" className="text-sm text-red-600 dark:text-red-400">
+              Pick a day this month, up to today.
+            </p>
+          )}
+        </div>
         <SaveButton />
       </div>
       {body}
