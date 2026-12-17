@@ -152,20 +152,23 @@ export function SummaryCards({
   );
 }
 
-/** Overall Dealership Profitability: a dark band after Expenses. */
+/**
+ * Overall Profitability: one dark row after Expenses, its name on the same
+ * line as the figures. `cells` are the figure columns, in table order.
+ */
 export function ProfitBand({ cells }: { cells: React.ReactNode[] }) {
   return (
     <section className="overflow-hidden rounded-xl bg-[var(--obsidian)] text-[var(--marble)] dark:border dark:border-zinc-700">
-      <h2 className="border-b border-white/10 px-4 py-2.5 text-xs font-bold uppercase tracking-wider opacity-80">
-        Overall Dealership Profitability
-      </h2>
       <div className="overflow-x-auto">
         <div
-          className="grid min-w-[560px] items-center gap-x-0 px-0 py-3 text-sm"
-          style={{ gridTemplateColumns: `${100 - (cells.length - 1) * 20}% repeat(${cells.length - 1}, 20%)` }}
+          className="grid min-w-[560px] items-center py-3 text-sm"
+          style={{ gridTemplateColumns: `${100 - cells.length * 20}% repeat(${cells.length}, 20%)` }}
         >
+          <h2 className="px-4 text-xs font-bold uppercase tracking-wider opacity-80">
+            Overall Profitability
+          </h2>
           {cells.map((cell, i) => (
-            <div key={i} className={`px-4 ${i === 0 ? "text-left opacity-80" : "text-right"}`}>
+            <div key={i} className="px-4 text-right">
               {cell}
             </div>
           ))}
