@@ -11,7 +11,7 @@ import {
   monthStartISODate,
   todayISODate,
 } from "@/lib/format";
-import { dayOf, emptyFigures, shiftMonthStart, weekStartFor } from "@/lib/gm-report";
+import { emptyFigures, shiftMonthStart, weekStartFor } from "@/lib/gm-report";
 import { StoreSwitcher } from "../reports/store-switcher";
 import { loadBudget, loadWeeks, needsFinalNumbers, type Stamp } from "./data";
 import { WeekForm } from "./week-form";
@@ -125,7 +125,7 @@ export default async function GmReportPage({
           <h1 className="text-2xl tracking-tight">{store.name}</h1>
           <p className="mt-1 text-sm text-zinc-500">
             {entry
-              ? `Numbers through ${formatShortDay(entry.through)} — day ${dayOf(entry.through)} of ${dayOf(monthEnd)}. Saved ${stamp(entry.updated)}.`
+              ? `Numbers through ${formatShortDay(entry.through)}. Saved ${stamp(entry.updated)}.`
               : editable
                 ? carried
                   ? `Not saved yet — starting from the ${formatShortDay(carried.through)} numbers.`
@@ -212,7 +212,6 @@ export default async function GmReportPage({
           key={`${month}-${selected}`}
           dealershipId={dealershipId}
           month={month}
-          daysInMonth={dayOf(monthEnd)}
           tracksSprinters={store.tracks_sprinters}
           figures={figures}
           budget={budget.figures}
